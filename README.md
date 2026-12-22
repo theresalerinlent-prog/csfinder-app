@@ -2,8 +2,8 @@
 
 Picking an online computer science degree is a big decision, and the information is scattered everywhere. CSFinder pulls real U.S. Department of Education data into one place, ranks online CS bachelor's programs by what matters to *you*, and lets you save a shortlist with notes.
 
-**Live site:** _add your Render link here_
-**Code:** _add your GitHub link here_
+**Live site:** https://csfinder.onrender.com (free hosting, so the first visit after a quiet spell can take about a minute to wake up)
+**Code:** https://github.com/theresalerinlent-prog/csfinder-app
 
 I built it because I'm about to choose a school for my own bachelor's in computer science. Cost and reputation matter most to me, so those are the two dials.
 
@@ -54,8 +54,8 @@ Example: `/api/schools?online=true&state=FL&maxPrice=15000&costWeight=70&reputat
 You'll need Node 20 or newer and a free PostgreSQL database (I used Supabase).
 
 ```bash
-git clone <this repo's URL>
-cd CSFinder
+git clone https://github.com/theresalerinlent-prog/csfinder-app.git
+cd csfinder-app
 npm install
 cp .env.example .env     # then fill in the three values
 npx prisma generate
