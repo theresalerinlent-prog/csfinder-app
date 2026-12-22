@@ -3,6 +3,7 @@
 Picking an online computer science degree is a big decision, and the information is scattered everywhere. CSFinder pulls real U.S. Department of Education data into one place, ranks online CS bachelor's programs by what matters to *you*, and lets you save a shortlist with notes.
 
 **Live site:** https://csfinder.onrender.com (free hosting, so the first visit after a quiet spell can take about a minute to wake up)
+
 **Code:** https://github.com/theresalerinlent-prog/csfinder-app
 
 I built it because I'm about to choose a school for my own bachelor's in computer science. Cost and reputation matter most to me, so those are the two dials.
