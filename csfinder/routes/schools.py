@@ -1,0 +1,65 @@
+# Searching and ranking schools. Anyone can use this, no login needed.
+import math
+
+from flask import Blueprint, jsonify, request
+
+from ..models import School
+from ..score import price_of, rank_schools
+
+bp = Blueprint("schools", __name__)
+
+
+def _num(value, fallback):
+    """Turns "?costWeight=70" into a safe number, or falls back to a default if it's junk."""
+    if value is None or value == "":
+        return fallback
+    try:
+        n = float(value)
+    except ValueError:
+        return fallback
+    return n if math.isfinite(n) else fallback
+
+
+# Example: /api/schools?online=true&state=FL&maxPrice=15000&costWeight=70&reputationWeight=30
+@bp.get("/")
+def search():
+    query = School.query
+    if request.args.get("online") == "true":
+        query = query.filter(School.offers_online_cs.is_(True))
+    state = request.args.get("state", "")
+    if len(state) == 2 and state.isalpha() and state.isascii():
+        query = query.filter(School.state == state.upper())
+    text = request.args.get("q")
+    if text:
+        # Escape % and _ so they're searched for as plain characters, not wildcards.
+        safe = text[:100].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.filter(School.name.ilike(f"%{safe}%", escape="\\"))
+
+    limit = min(max(int(_num(request.args.get("limit"), 25)), 1), 100)
+    max_price = _num(request.args.get("maxPrice"), None)
+
+    # Ranking has to see the whole group to compare fairly, so grab a good-sized batch first.
+    candidates = [s.to_dict() for s in query.order_by(School.id).limit(1000)]
+    ranked = rank_schools(
+        candidates,
+        {"cost": _num(request.args.get("costWeight"), 50), "reputation": _num(request.args.get("reputationWeight"), 50)},
+    )
+
+    if max_price is not None:
+        ranked = [s for s in ranked if price_of(s) is not None and price_of(s) <= max_price]
+    return jsonify(ranked[:limit])
+
+
+@bp.get("/<school_id>")
+def one_school(school_id):
+    try:
+        school_id = int(school_id)
+    except ValueError:
+        return jsonify(error="That school id is not valid."), 400
+    school = db.session.get(School, school_id)
+    if not school:
+        return jsonify(error="School not found."), 404
+    return jsonify(school.to_dict())
+
+
+from ..extensions import db  # noqa: E402  (kept at the bottom so the top reads clean)
