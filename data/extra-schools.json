@@ -1,0 +1,13 @@
+{
+  "note": "Schools with an online computer science bachelor's that ALSO have a campus, so the Scorecard can't flag them as online. Names must match the Scorecard's spelling. The import prints what each one matched. Check every one against the school's own website before trusting it.",
+  "names": [
+    "Oregon State University",
+    "University of Florida",
+    "Arizona State University Campus Immersion",
+    "Pennsylvania State University-Main Campus",
+    "University of Illinois Urbana-Champaign",
+    "Florida International University",
+    "Colorado State University-Fort Collins",
+    "University of North Dakota"
+  ]
+}

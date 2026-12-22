@@ -1,0 +1,14 @@
+# Tells Render how to build and run the app, so setup is a couple of clicks.
+services:
+  - type: web
+    name: csfinder
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false # I paste this in by hand so it never lands in GitHub.
+      - key: JWT_SECRET
+        generateValue: true

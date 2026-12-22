@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CSFinder: Online Computer Science Degrees</title>
+  <meta name="description" content="Compare online computer science bachelor's programs by cost and reputation, using real College Scorecard data.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <h1>CS<span>Finder</span></h1>
+      <nav id="account" aria-label="Account"></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="intro">Real data on online computer science bachelor's programs. Tell it what matters to you, and it ranks the schools.</p>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-search" aria-selected="true">Search</button>
+      <button role="tab" id="tab-saved" aria-selected="false">My shortlist</button>
+    </div>
+
+    <section id="view-search">
+      <form id="filters" class="panel" autocomplete="off">
+        <label class="grow">Name
+          <input name="q" type="search" placeholder="Try &quot;Florida&quot; or &quot;State&quot;" maxlength="100">
+        </label>
+        <label>State
+          <select name="state"><option value="">Any state</option></select>
+        </label>
+        <label>Max yearly price
+          <input name="maxPrice" type="number" min="0" step="500" placeholder="No limit">
+        </label>
+        <label class="slider grow">What matters more?
+          <input name="priority" type="range" min="0" max="100" value="50" aria-describedby="priority-text">
+          <span class="ends"><span>Lowest cost</span><span>Strongest reputation</span></span>
+          <output id="priority-text">Balanced: 50% cost, 50% reputation</output>
+        </label>
+      </form>
+
+      <details class="how">
+        <summary>How is the score worked out?</summary>
+        <p>Every school gets two scores from 0 to 100. <strong>Cost</strong> compares each school's yearly price to the others in your results, and cheaper wins. If a school lists a net price (what students actually pay after aid) I use that.</p>
+        <p><strong>Reputation</strong> is harder, because nobody publishes an honest ranking for free. So I blend the closest real signals: how many students graduate, how many come back for year two, what graduates earn ten years later, and whether the program is ABET accredited. It's a stand-in, not a verdict.</p>
+        <p>Your slider decides how much each one counts. If a school doesn't report a number, it counts as zero for that part so it can't win by hiding its data. Always check a school's own website before you apply.</p>
+      </details>
+
+      <p id="status" role="status" aria-live="polite"></p>
+      <ol id="results" class="cards"></ol>
+    </section>
+
+    <section id="view-saved" hidden>
+      <p id="saved-status" role="status" aria-live="polite"></p>
+      <ol id="saved-list" class="cards"></ol>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    Data from the U.S. Department of Education's <a href="https://collegescorecard.ed.gov/" target="_blank" rel="noopener">College Scorecard</a>.
+    Built by Theresa as a portfolio project.
+  </footer>
+
+  <dialog id="auth-dialog">
+    <form id="auth-form" method="dialog">
+      <h2 id="auth-title">Log in</h2>
+      <label>Email <input name="email" type="email" required autocomplete="email" maxlength="254"></label>
+      <label>Password <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password"></label>
+      <p id="auth-error" class="error" role="alert"></p>
+      <div class="row">
+        <button type="submit" class="primary" id="auth-submit">Log in</button>
+        <button type="button" id="auth-cancel">Cancel</button>
+      </div>
+      <p class="switch"><span id="auth-switch-text">New here?</span> <button type="button" class="link" id="auth-switch">Create an account</button></p>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

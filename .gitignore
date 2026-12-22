@@ -1,0 +1,12 @@
+# These two should never go to GitHub.
+# node_modules is huge and anyone can rebuild it with npm install.
+# .env holds secrets (database password, login key), so it stays on my machine only.
+node_modules/
+.env
+
+# Mac clutter and logs. Nothing useful in here.
+.DS_Store
+*.log
+
+# Prisma builds this folder for us when we run "prisma generate".
+src/generated/
