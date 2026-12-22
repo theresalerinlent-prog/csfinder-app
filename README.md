@@ -17,12 +17,13 @@ I built it because I'm about to choose a school for my own bachelor's in compute
 
 ## Built with
 
-- **Node.js and Express** for the server and API
-- **PostgreSQL** (hosted on Supabase) with **Prisma** for the database
-- **JWT and bcrypt** for logins
+- **Python and Flask** for the server and API
+- **PostgreSQL** (hosted on Supabase) with **Flask-SQLAlchemy** and **Flask-Migrate** for the database
+- **JWT (PyJWT) and bcrypt** for logins
+- **Flask-Limiter, Flask-Talisman and Flask-CORS** for login limits, security headers and CORS
 - Plain **HTML, CSS and JavaScript** for the frontend, with no framework
-- **Node's built-in test runner** for tests
-- **Render** for hosting
+- **pytest** for tests
+- **gunicorn** on **Render** for hosting
 
 ## How the ranking works
 
@@ -52,17 +53,18 @@ Example: `/api/schools?online=true&state=FL&maxPrice=15000&costWeight=70&reputat
 
 ## Run it yourself
 
-You'll need Node 20 or newer and a free PostgreSQL database (I used Supabase).
+You'll need Python 3.10 or newer and a free PostgreSQL database (I used Supabase).
 
 ```bash
 git clone https://github.com/theresalerinlent-prog/csfinder-app.git
 cd csfinder-app
-npm install
-cp .env.example .env     # then fill in the three values
-npx prisma generate
-npx prisma migrate deploy
-npm run import           # loads the school data
-npm start                # http://localhost:3000
+python3 -m venv .venv
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env             # then fill in the three values
+flask --app app db upgrade       # builds the tables in a brand-new database
+python scripts/import_scorecard.py   # loads the school data
+flask --app app run              # http://localhost:5000
 ```
 
 For the `.env` file:
@@ -71,14 +73,17 @@ For the `.env` file:
 - `JWT_SECRET`: any long random string
 - `SCORECARD_API_KEY`: a free key from [api.data.gov/signup](https://api.data.gov/signup)
 
-Run the tests with `npm test`. They use a fake in-memory database, so they're fast and never touch real data.
+Run the tests with `pytest`. They use a throwaway in-memory database, so they're fast and never touch real data.
+
+**If your database already has the tables** (mine does, because the first version of this project built them with Prisma), skip `db upgrade` and run `flask --app app db stamp head` once instead. That tells Flask-Migrate the tables are already there. On Supabase, it also adds an `alembic_version` table, so turn on Row Level Security for that one too (`ALTER TABLE alembic_version ENABLE ROW LEVEL SECURITY;`).
 
 ## Choices I made on purpose
 
 - **Safe by default.** Passwords are hashed and never stored. A wrong email and a wrong password get the same error message. Every shortlist query is tied to the logged-in user, and there's a test that proves one person can't see another's list.
 - **Login attempts are limited**, and the server sends standard security headers.
 - **Nothing from the server is ever inserted as HTML**, so a strange school name or note can't run as code.
-- **The app takes its database as an input.** That's what lets the tests swap in a fake one.
+- **The app takes its settings as an input** (`create_app`). That's what lets the tests hand it a throwaway database.
+- **One gunicorn worker.** The login limiter counts attempts in memory, so a second worker would keep its own count and let people try twice as many passwords.
 - **The import is safe to re-run.** It updates schools that exist instead of making duplicates, and it won't overwrite the notes and accreditation I fill in by hand.
 
 ## What I'd do next
@@ -91,3 +96,7 @@ Run the tests with `npm test`. They use a fake in-memory database, so they're fa
 ## Data
 
 All school numbers come from the [College Scorecard](https://collegescorecard.ed.gov/data/) from the U.S. Department of Education. Some schools don't report every number, and those show as "not reported."
+
+## Why Flask
+
+I built the first version of CSFinder with Node and Express. My course teaches Python and Flask, so I rebuilt the backend in Flask. The idea, the data, the ranking formula and the website stayed the same, and the old Node version is still in this repo's Git history. Doing it twice taught me which parts are about the language and which parts are about the problem. Passwords, tokens, rate limits, validation and tests were all the same ideas with different tools.

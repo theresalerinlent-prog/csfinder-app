@@ -2,10 +2,12 @@
 services:
   - type: web
     name: csfinder
-    runtime: node
+    runtime: python
     plan: free
-    buildCommand: npm install && npm run build
-    startCommand: npm start
+    buildCommand: pip install -r requirements.txt
+    # One worker on purpose. The login limiter keeps its count in memory, and a second worker
+    # would keep its own count and let people try twice as many passwords.
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 60
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
