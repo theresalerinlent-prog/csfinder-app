@@ -10,8 +10,6 @@ def _is_number(value):
 
 
 def _round(x):
-    # Python's round() sends 0.5 to the nearest even number. The website was built around
-    # rounding halves up, so I do that by hand to keep the scores the same.
     return int(math.floor(x + 0.5))
 
 

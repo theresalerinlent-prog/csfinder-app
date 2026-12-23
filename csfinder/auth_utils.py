@@ -7,8 +7,6 @@ import bcrypt
 import jwt
 from flask import current_app, g, jsonify, request
 
-# Used when an email doesn't exist, so a wrong email takes just as long as a wrong password.
-# Otherwise the speed difference would tell a stranger which emails have accounts.
 _DUMMY_HASH = bcrypt.hashpw(b"not-a-real-password", bcrypt.gensalt(rounds=10))
 
 
@@ -38,7 +36,7 @@ def login_required(view):
         if len(parts) != 2 or parts[0] != "Bearer" or not parts[1]:
             return jsonify(error="Please log in first."), 401
         try:
-            # Naming the algorithm on purpose. It blocks a known trick where an attacker picks a weaker one.
+            # Naming the algorithm on purpose.
             payload = jwt.decode(parts[1], current_app.config["JWT_SECRET"], algorithms=["HS256"])
             g.user_id = int(payload["sub"])
         except (jwt.InvalidTokenError, ValueError, KeyError):
