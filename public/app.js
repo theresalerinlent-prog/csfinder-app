@@ -59,12 +59,16 @@ function schoolHeading(s, rank) {
 
 function schoolStats(s) {
   const price = typeof s.price === 'number' ? s.price : [s.avgNetPrice, s.tuitionInState].find((p) => typeof p === 'number');
-  return el('dl', { class: 'stats' },
+  const rows = [
     stat('Yearly price', money(price ?? null)),
     stat('Graduate', percent(s.graduationRate)),
     stat('Return for year 2', percent(s.retentionRate)),
     stat('Earnings after 10 yrs', money(s.medianEarnings)),
-    stat('ABET', s.abetAccredited ? 'accredited' : 'unverified'));
+  ];
+  // Only show ABET when I've checked it by hand and it's accredited. "Unchecked" isn't the same as
+  // "not accredited", so an unchecked school just doesn't get the line.
+  if (s.abetAccredited) rows.push(stat('ABET', 'accredited'));
+  return el('dl', { class: 'stats' }, ...rows);
 }
 
 /* ---------- Search ---------- */
