@@ -46,8 +46,8 @@ def create_app(config=None):
     if not app.config["SQLALCHEMY_DATABASE_URI"]:
         raise RuntimeError("DATABASE_URL is missing. Add it to your .env file.")
 
-    # Hosting sites put a middleman in front of us. This tells Flask to read the visitor's real address
-    # from it, otherwise the login limit below would treat everyone on the internet as one person.
+    # Render puts a middleman in front of the app. This lets Flask see each visitor's real address,
+    # so the login limit counts people separately.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     db.init_app(app)
