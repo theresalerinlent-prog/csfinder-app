@@ -30,7 +30,7 @@ I built it because I'm about to choose a school for my own bachelor's in compute
 Every school gets two scores from 0 to 100.
 
 - **Cost** compares a school's yearly price to the other schools in your results. Cheaper scores higher. It uses the net price (what students actually pay after aid) when one is reported.
-- **Reputation** is a blend of graduation rate, how many students return for year two, earnings ten years after starting, and ABET accreditation.
+- **Reputation** is a blend of graduation rate, how many students return for year two, earnings ten years after starting, and ABET accreditation (only for the schools where I've confirmed it by hand).
 
 The slider decides how much each one counts. A school that doesn't report a number gets zero for that part, so it can't climb the list by hiding its data.
 
@@ -88,7 +88,7 @@ Run the tests with `pytest`. They use a throwaway in-memory database, so they're
 
 ## What I'd do next
 
-- Check ABET accreditation by hand for each school and fill it in. Right now most show "unverified."
+- Check ABET accreditation by hand for more schools. I've verified nine so far, and the page only shows an ABET line for those. The rest are unchecked, which isn't the same as not accredited.
 - Add program-level data (cost and earnings for CS specifically, not the whole school).
 - Add a compare view with two or three schools side by side.
 - Move the login token from browser storage into a cookie.
