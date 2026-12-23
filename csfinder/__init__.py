@@ -36,6 +36,7 @@ def create_app(config=None):
         SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True, "pool_recycle": 300},
         JWT_SECRET=os.environ.get("JWT_SECRET"),
         AUTH_LIMIT=20,  # Login and sign-up tries allowed per 15 minutes. Plenty for a real person.
+        IMPORT_INFO_PATH=os.path.join(ROOT, "data", "import-info.json"),  # When the school data was last loaded.
         MAX_CONTENT_LENGTH=10 * 1024,  # Blocks giant junk requests. 10 KB is far more than we ever need.
     )
     if config:
@@ -75,10 +76,11 @@ def create_app(config=None):
     # Stops someone from guessing passwords all day.
     limiter = Limiter(get_remote_address, app=app, storage_uri="memory://", default_limits=[])
 
-    from .routes import auth, saved, schools
+    from .routes import auth, meta, saved, schools
 
     limiter.limit(f"{app.config['AUTH_LIMIT']} per 15 minutes")(auth.bp)
     app.register_blueprint(auth.bp, url_prefix="/api/auth")
+    app.register_blueprint(meta.bp, url_prefix="/api/meta")
     app.register_blueprint(schools.bp, url_prefix="/api/schools")
     app.register_blueprint(saved.bp, url_prefix="/api/saved")
 

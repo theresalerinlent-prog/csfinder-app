@@ -129,6 +129,7 @@ async function loadSaved() {
   if (!session) {
     $('saved-status').textContent = 'Log in to keep a shortlist.';
     $('saved-list').replaceChildren();
+    resetCompare(0);
     return;
   }
   $('saved-status').textContent = 'Loading...';
@@ -136,6 +137,7 @@ async function loadSaved() {
     const items = await api('/api/saved');
     $('saved-status').textContent = items.length ? '' : 'Nothing saved yet. Find a school you like and press "Save to shortlist."';
     $('saved-list').replaceChildren(...items.map(savedCard));
+    resetCompare(items.length);
   } catch (err) { $('saved-status').textContent = err.message; }
 }
 
@@ -150,12 +152,107 @@ function savedCard(item) {
   });
   const remove = el('button', { type: 'button' }, 'Remove');
   remove.addEventListener('click', async () => {
-    try { await api(`/api/saved/${item.schoolId}`, { method: 'DELETE' }); card.remove(); }
-    catch (err) { state.textContent = err.message; }
+    try {
+      await api(`/api/saved/${item.schoolId}`, { method: 'DELETE' });
+      card.remove();
+      picked.delete(item.schoolId);
+      savedCount -= 1;
+      closeCompare(); // The table might include the school that just left.
+      updateCompareBar();
+    } catch (err) { state.textContent = err.message; }
   });
-  const card = el('li', { class: 'card' }, schoolHeading(item.school), el('div'), schoolStats(item.school), el('div', { class: 'actions' }, note, remove, state));
+  const tick = el('input', { type: 'checkbox', 'aria-label': `Compare ${item.school.name}` });
+  tick.dataset.schoolId = String(item.schoolId);
+  tick.addEventListener('change', () => {
+    if (tick.checked) picked.add(item.schoolId); else picked.delete(item.schoolId);
+    updateCompareBar();
+  });
+  const pick = el('label', { class: 'pick' }, tick, 'Compare');
+  const card = el('li', { class: 'card' }, schoolHeading(item.school), el('div'), schoolStats(item.school), el('div', { class: 'actions' }, note, pick, remove, state));
   return card;
 }
+
+/* ---------- Compare ---------- */
+
+// Tick 2 or 3 saved schools and see them side by side. The numbers come from /api/schools/compare.
+const picked = new Set(); // The ids of the schools that are ticked, in the order they were ticked.
+let savedCount = 0;
+
+function resetCompare(total) {
+  picked.clear();
+  savedCount = total;
+  closeCompare();
+  updateCompareBar();
+}
+
+function closeCompare() { $('compare-result').hidden = true; }
+
+function updateCompareBar() {
+  // There's nothing to compare until at least two schools are saved.
+  $('compare-bar').hidden = savedCount < 2;
+  const n = picked.size;
+  $('compare-hint').textContent = n === 0 ? 'Tick 2 or 3 schools below to compare them side by side.'
+    : n === 1 ? 'Tick one or two more.'
+    : n === 3 ? '3 picked, which is the most you can compare at once.'
+    : `${n} picked. You can add one more.`;
+  $('compare-go').disabled = n < 2 || n > 3;
+  // At three, the other boxes lock so you can't tick a fourth. Untick one to swap.
+  for (const box of $('saved-list').querySelectorAll('.pick input')) {
+    box.disabled = n >= 3 && !box.checked;
+  }
+}
+
+// "best" is the lowest number for price and the highest for everything else.
+const COMPARE_ROWS = [
+  { label: 'Yearly price', get: (s) => s.price, show: money, best: 'low' },
+  { label: 'Graduate', get: (s) => s.graduationRate, show: percent, best: 'high' },
+  { label: 'Return for year 2', get: (s) => s.retentionRate, show: percent, best: 'high' },
+  { label: 'Earnings after 10 yrs', get: (s) => s.medianEarnings, show: money, best: 'high' },
+];
+
+function compareTable(schools) {
+  const head = el('tr', {}, el('td', {}), ...schools.map((s) => el('th', { scope: 'col' }, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.name) : s.name)));
+  const body = [];
+
+  // Plain facts first. These aren't "better" or "worse", so nothing gets marked.
+  body.push(el('tr', {}, el('th', { scope: 'row' }, 'Where'), ...schools.map((s) => el('td', {}, [s.city, s.state].filter(Boolean).join(', ') || 'not reported'))));
+  body.push(el('tr', {}, el('th', { scope: 'row' }, 'Type'), ...schools.map((s) => el('td', {}, s.isPublic ? 'Public' : 'Private'))));
+  body.push(el('tr', {}, el('th', { scope: 'row' }, 'Format'), ...schools.map((s) => el('td', {}, s.onlineOnly ? '100% online' : 'Online option + campus'))));
+
+  for (const row of COMPARE_ROWS) {
+    const values = schools.map((s) => { const v = row.get(s); return typeof v === 'number' ? v : null; });
+    const real = values.filter((v) => v !== null);
+    const top = real.length ? (row.best === 'low' ? Math.min(...real) : Math.max(...real)) : null;
+    const allSame = real.length > 0 && real.every((v) => v === real[0]);
+    body.push(el('tr', {}, el('th', { scope: 'row' }, row.label), ...values.map((v) => {
+      if (v === null) return el('td', { class: 'empty' }, 'not reported');
+      const isBest = v === top && !allSame && real.length > 1;
+      return isBest ? el('td', { class: 'best' }, row.show(v), el('small', {}, 'best')) : el('td', {}, row.show(v));
+    })));
+  }
+
+  // The ABET row only shows up if at least one of the schools is verified.
+  // The rest say "not checked", because I haven't looked, which isn't the same as "not accredited".
+  if (schools.some((s) => s.abetAccredited)) {
+    body.push(el('tr', {}, el('th', { scope: 'row' }, 'ABET'), ...schools.map((s) => el('td', {}, s.abetAccredited ? 'accredited' : 'not checked'))));
+  }
+  return el('table', {}, el('thead', {}, head), el('tbody', {}, ...body));
+}
+
+$('compare-go').addEventListener('click', async () => {
+  const ids = [...picked];
+  $('compare-go').disabled = true;
+  try {
+    const schools = await api(`/api/schools/compare?ids=${ids.join(',')}`);
+    $('compare-table').replaceChildren(compareTable(schools));
+    $('compare-result').hidden = false;
+    $('compare-title').tabIndex = -1;
+    $('compare-title').focus(); // Moves a keyboard or screen reader user to the table.
+    $('compare-title').scrollIntoView({ block: 'start' });
+  } catch (err) { $('compare-hint').textContent = err.message; }
+  finally { updateCompareBar(); }
+});
+$('compare-close').addEventListener('click', closeCompare);
 
 /* ---------- Tabs ---------- */
 

@@ -50,6 +50,32 @@ def search():
     return jsonify(ranked[:limit])
 
 
+# Example: /api/schools/compare?ids=3,17,42
+# Two or three schools, in the order you asked for. This has to sit above the "/<school_id>" route below,
+# otherwise Flask would think "compare" is a school id.
+@bp.get("/compare")
+def compare():
+    parts = [p.strip() for p in request.args.get("ids", "").split(",") if p.strip()]
+    try:
+        ids = [int(p) for p in parts]
+    except ValueError:
+        return jsonify(error="ids must be whole numbers, like ?ids=1,2,3."), 400
+    if len(set(ids)) != len(ids):
+        return jsonify(error="Each school can only be compared once."), 400
+    if not 2 <= len(ids) <= 3:
+        return jsonify(error="Pick 2 or 3 schools to compare."), 400
+
+    found = {s.id: s for s in School.query.filter(School.id.in_(ids))}
+    if len(found) != len(ids):
+        return jsonify(error="One of those schools was not found."), 404
+    result = []
+    for school_id in ids:
+        data = found[school_id].to_dict()
+        data["price"] = price_of(data)
+        result.append(data)
+    return jsonify(result)
+
+
 @bp.get("/<school_id>")
 def one_school(school_id):
     try:
