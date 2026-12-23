@@ -1,0 +1,24 @@
+# Runs my tests on GitHub every time I push code or open a pull request.
+# A green check next to a commit means all the tests passed. A red X means something broke.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 3.10 is the oldest version I say the project works on. 3.13 is a recent one.
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      # The tests use a throwaway in-memory database, so no secrets are needed here.
+      - run: pytest -q

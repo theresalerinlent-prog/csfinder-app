@@ -14,6 +14,8 @@ I built it because I'm about to choose a school for my own bachelor's in compute
 - Ranks them with one slider, from "lowest cost" to "strongest reputation"
 - Filters by state, name, and maximum yearly price
 - Lets you create an account, save schools, and keep private notes on each one
+- Compares two or three saved schools side by side, with the best number in each row marked
+- Shows when the data was last loaded, and has an [About the data](public/about.html) page that explains where the numbers come from and what they can't tell you
 
 ## Built with
 
@@ -43,7 +45,9 @@ One honest limit: no free, trustworthy "reputation" ranking exists, so this scor
 | POST | `/api/auth/register` | Create an account | No |
 | POST | `/api/auth/login` | Log in, get a token | No |
 | GET | `/api/schools` | Search and rank schools | No |
+| GET | `/api/schools/compare?ids=1,2,3` | Two or three schools side by side | No |
 | GET | `/api/schools/:id` | One school's details | No |
+| GET | `/api/meta` | When the data was loaded, and how many schools | No |
 | GET | `/api/saved` | Your shortlist | Yes |
 | POST | `/api/saved` | Save a school, or update its note | Yes |
 | DELETE | `/api/saved/:schoolId` | Remove a school | Yes |
@@ -73,7 +77,7 @@ For the `.env` file:
 - `JWT_SECRET`: any long random string
 - `SCORECARD_API_KEY`: a free key from [api.data.gov/signup](https://api.data.gov/signup)
 
-Run the tests with `pytest`. They use a throwaway in-memory database, so they're fast and never touch real data.
+Run the tests with `pytest`. They use a throwaway in-memory database, so they're fast and never touch real data. GitHub also runs them for me on every push (see `.github/workflows/tests.yml`), so a green check on a commit means they passed.
 
 **If your database already has the tables** (mine does, because the first version of this project built them with Prisma), skip `db upgrade` and run `flask --app app db stamp head` once instead. That tells Flask-Migrate the tables are already there. On Supabase, it also adds an `alembic_version` table, so turn on Row Level Security for that one too (`ALTER TABLE alembic_version ENABLE ROW LEVEL SECURITY;`).
 
@@ -90,12 +94,11 @@ Run the tests with `pytest`. They use a throwaway in-memory database, so they're
 
 - Check ABET accreditation by hand for more schools. I've verified nine so far, and the page only shows an ABET line for those. The rest are unchecked, which isn't the same as not accredited.
 - Add program-level data (cost and earnings for CS specifically, not the whole school).
-- Add a compare view with two or three schools side by side.
 - Move the login token from browser storage into a cookie.
 
 ## Data
 
-All school numbers come from the [College Scorecard](https://collegescorecard.ed.gov/data/) from the U.S. Department of Education. Some schools don't report every number, and those show as "not reported."
+All school numbers come from the [College Scorecard](https://collegescorecard.ed.gov/data/) from the U.S. Department of Education. Some schools don't report every number, and those show as "not reported." The date of the last import is saved in `data/import-info.json`, and the import script updates it each time it runs.
 
 ## Why Flask
 

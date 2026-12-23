@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>About the data | CSFinder</title>
+  <meta name="description" content="Where CSFinder's numbers come from, how the score works, and what the page can't tell you.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <h1><a href="/" class="plain">CS<span>Finder</span></a></h1>
+      <nav aria-label="Site"><a href="/">Back to search</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap prose">
+    <h2>About the data</h2>
+    <p>CSFinder is a portfolio project I built while choosing my own online computer science bachelor's program. Here's what's behind the numbers, including what they can't tell you.</p>
+
+    <h3>Where the numbers come from</h3>
+    <p>Every school number comes from the <a href="https://collegescorecard.ed.gov/data/" target="_blank" rel="noopener">College Scorecard</a>, a public dataset from the U.S. Department of Education. I copy it into my own database, so the site shows a snapshot, not live data. The footer says when I last loaded it.</p>
+
+    <h3>Which schools are included</h3>
+    <p>I started with every school the Scorecard lists as mostly awarding bachelor's degrees. Then I kept the ones the Scorecard flags as offering a computer science bachelor's through distance education. That's my reading of the flag, and I'm still confirming it against the Scorecard's documentation. Treat the list as a good start, not a complete one.</p>
+
+    <h3>What each number means</h3>
+    <ul>
+      <li><strong>Yearly price</strong> is the school's average net price when one is reported (what students pay after grants and aid). Otherwise it's tuition. It's a school-wide figure, so a specific online CS program may cost differently.</li>
+      <li><strong>Graduate</strong> is the share of students who finish a bachelor's within six years.</li>
+      <li><strong>Return for year 2</strong> is the share of first-year students who come back for a second year.</li>
+      <li><strong>Earnings after 10 yrs</strong> is the median pay of students ten years after they started. It covers everyone at the school, not just computer science graduates.</li>
+    </ul>
+
+    <h3>"Not reported"</h3>
+    <p>Some schools don't report every number. I show those as "not reported" and never as zero. In the ranking, a missing number counts as zero for that part, so a school can't climb the list by hiding its data. That can be unfair to a good school that simply reported less.</p>
+
+    <h3>How the score works</h3>
+    <p>Each school gets a cost score and a reputation score. Cost compares its price to the other schools in your results, and cheaper is better. Reputation blends graduation rate, return rate, earnings, and ABET accreditation. Your slider decides how much each one counts. "Reputation" isn't something anyone measures directly, so this is a stand-in built from outcomes. It's a place to start, not a verdict.</p>
+
+    <h3>ABET accreditation</h3>
+    <p><a href="https://www.abet.org/" target="_blank" rel="noopener">ABET</a> accredits college programs in computing and engineering. I check it by hand on ABET's program search, so the page shows an ABET line only for schools I've confirmed. A school without the line hasn't been checked yet, which is not the same as not accredited. Accreditation often covers the program as a whole, and I haven't confirmed whether it covers each school's online option.</p>
+
+    <h3>Before you decide</h3>
+    <p>Check each school's own website for the real cost, the transfer credits it accepts, and the details of its online program. Use CSFinder to narrow your list, then do the final check yourself.</p>
+
+    <p class="meta">Questions or a correction? The code and notes are on <a href="https://github.com/theresalerinlent-prog/csfinder-app" target="_blank" rel="noopener">GitHub</a>.</p>
+  </main>
+
+  <footer class="wrap foot">
+    <span id="data-asof"></span>
+    Data from the U.S. Department of Education's <a href="https://collegescorecard.ed.gov/" target="_blank" rel="noopener">College Scorecard</a>.
+  </footer>
+  <script src="asof.js"></script>
+</body>
+</html>

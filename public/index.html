@@ -11,7 +11,10 @@
   <header class="top">
     <div class="wrap bar">
       <h1>CS<span>Finder</span></h1>
-      <nav id="account" aria-label="Account"></nav>
+      <div class="right">
+        <a href="about.html">About the data</a>
+        <nav id="account" aria-label="Account"></nav>
+      </div>
     </div>
   </header>
 
@@ -54,11 +57,24 @@
 
     <section id="view-saved" hidden>
       <p id="saved-status" role="status" aria-live="polite"></p>
+      <div id="compare-bar" class="panel compare-bar" hidden>
+        <span id="compare-hint">Tick 2 or 3 schools below to compare them side by side.</span>
+        <button type="button" class="primary" id="compare-go" disabled>Compare</button>
+      </div>
+      <section id="compare-result" class="compare" aria-labelledby="compare-title" hidden>
+        <div class="compare-head">
+          <h2 id="compare-title">Side by side</h2>
+          <button type="button" id="compare-close">Close</button>
+        </div>
+        <div class="table-wrap" id="compare-table"></div>
+        <p class="meta">"Best" marks the strongest number in each row. Missing numbers are never marked.</p>
+      </section>
       <ol id="saved-list" class="cards"></ol>
     </section>
   </main>
 
   <footer class="wrap foot">
+    <span id="data-asof"></span>
     Data from the U.S. Department of Education's <a href="https://collegescorecard.ed.gov/" target="_blank" rel="noopener">College Scorecard</a>.
     Built by Theresa as a portfolio project.
   </footer>
@@ -77,6 +93,7 @@
     </form>
   </dialog>
 
+  <script src="asof.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

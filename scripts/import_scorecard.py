@@ -6,6 +6,7 @@
 import json
 import os
 import sys
+from datetime import datetime, timezone
 
 # Lets this file find the csfinder folder when it's run from the project root.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -85,7 +86,16 @@ def run(api_key):
                     if key not in HAND_FILLED:
                         setattr(school, key, value)
         db.session.commit()
-    print(f"\nDone. {len(found)} schools saved.")
+    # Remember when this happened, so the website can say how fresh its data is.
+    info_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "import-info.json")
+    with open(info_path, "w") as f:
+        json.dump(
+            {"dataAsOf": datetime.now(timezone.utc).date().isoformat(), "source": "U.S. Department of Education College Scorecard"},
+            f,
+            indent=2,
+        )
+        f.write("\n")
+    print(f"\nDone. {len(found)} schools saved. Commit data/import-info.json so the site shows today's date.")
 
 
 if __name__ == "__main__":
