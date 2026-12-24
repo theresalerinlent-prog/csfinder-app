@@ -102,4 +102,4 @@ All school numbers come from the [College Scorecard](https://collegescorecard.ed
 
 ## Why Flask
 
-I built the first version of CSFinder with Node and Express. My course teaches Python and Flask, so I rebuilt the backend in Flask. The idea, the data, the ranking formula and the website stayed the same, and the old Node version is still in this repo's Git history. Doing it twice taught me which parts are about the language and which parts are about the problem. Passwords, tokens, rate limits, validation and tests were all the same ideas with different tools.
+I built the first version of CSFinder with Node and Express. My course teaches Python and Flask, so I rebuilt the backend in Flask. The idea, the data, the ranking formula and the website stayed the same, and the old Node version is still in this repo's Git history. Doing it twice taught me which parts are about the language and which parts are about the problem, and made the Flask version much quicker to build. Passwords, tokens, rate limits, validation and tests were all the same ideas with different tools.
