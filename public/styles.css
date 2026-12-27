@@ -100,3 +100,15 @@ a.plain { color: inherit; text-decoration: none; }
 .compare td.best small { color: var(--accent); font-weight: 600; margin-left: 4px; }
 .pick { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; min-height: 40px; }
 .pick input { width: 18px; min-height: 18px; accent-color: var(--accent); }
+
+/* Star save button, price note, and the new filters */
+.headrow { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.star { flex: none; width: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--accent); border-color: transparent; background: none; }
+.star svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.star[aria-pressed="true"] svg { fill: currentColor; }
+.star:hover:not(:disabled) { background: var(--accent-soft); }
+.basis { color: var(--muted); font-weight: 400; }
+.panel .check { flex-direction: row; align-items: center; gap: 8px; align-self: flex-end; min-height: 40px; min-width: 0; }
+.check input { width: 18px; min-height: 18px; accent-color: var(--accent); }
+.quirks-note { margin: 4px 0 0; }
+.quirks-note a { color: var(--accent); }

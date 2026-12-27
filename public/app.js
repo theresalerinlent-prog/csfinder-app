@@ -44,8 +44,10 @@ function el(tag, props = {}, ...kids) {
 const money = (n) => (typeof n === 'number' ? `$${n.toLocaleString('en-US')}` : null);
 const percent = (n) => (typeof n === 'number' ? `${Math.round(n * 100)}%` : null);
 
-function stat(label, value) {
-  return el('div', {}, el('dt', {}, label), el('dd', value === null ? { class: 'empty' } : {}, value === null ? 'not reported' : value));
+function stat(label, value, note) {
+  // The note is the small gray text after the value, like "in-state tuition".
+  const kids = value === null ? ['not reported'] : [value, ...(note ? [el('small', { class: 'basis' }, ` ${note}`)] : [])];
+  return el('div', {}, el('dt', {}, label), el('dd', value === null ? { class: 'empty' } : {}, ...kids));
 }
 
 function schoolHeading(s, rank) {
@@ -58,9 +60,9 @@ function schoolHeading(s, rank) {
 }
 
 function schoolStats(s) {
-  const price = typeof s.price === 'number' ? s.price : [s.avgNetPrice, s.tuitionInState].find((p) => typeof p === 'number');
+  // The server picks the lowest price a school reports and says which kind it is (net price, in-state tuition...).
   const rows = [
-    stat('Yearly price', money(price ?? null)),
+    stat('Yearly price', money(s.price ?? null), s.priceBasis),
     stat('Graduate', percent(s.graduationRate)),
     stat('Return for year 2', percent(s.retentionRate)),
     stat('Earnings after 10 yrs', money(s.medianEarnings)),
@@ -81,6 +83,8 @@ function currentQuery() {
   const priority = Number(data.get('priority'));
   const params = new URLSearchParams({ online: 'true', costWeight: String(100 - priority), reputationWeight: String(priority), limit: '50' });
   for (const key of ['q', 'state', 'maxPrice']) if (data.get(key)) params.set(key, data.get(key));
+  if (data.get('onlineOnly')) params.set('onlineOnly', 'true');
+  if (data.get('sort') !== 'best') params.set('sort', data.get('sort'));
   return params;
 }
 
@@ -99,28 +103,71 @@ async function runSearch() {
   try {
     const schools = await api(`/api/schools?${currentQuery()}`);
     if (mine !== searchCounter) return;
-    $('status').textContent = schools.length ? `Showing the top ${schools.length}, best match first.` : 'No schools match. Try loosening a filter.';
+    const order = form.sort.selectedOptions[0].textContent.split(' (')[0].toLowerCase(); // Drops the "(uses the slider)" part.
+    $('status').textContent = schools.length ? `Showing the top ${schools.length}. Sorted by: ${order}.` : 'No schools match. Try loosening a filter.';
     $('results').replaceChildren(...schools.map((s, i) => resultCard(s, i + 1)));
   } catch (err) {
     if (mine === searchCounter) $('status').textContent = err.message;
   }
 }
 
+// Which schools are on my shortlist, so the stars on the search cards can show it.
+const savedIds = new Set();
+
+function starIcon() {
+  // Built with createElementNS so I never need innerHTML. The CSS fills it in when it's saved.
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M12 2.5l2.95 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.56l-5.9 3.1 1.13-6.57L2.45 9.44l6.6-.96L12 2.5z');
+  svg.append(path);
+  return svg;
+}
+
+function setStar(button, saved) {
+  button.setAttribute('aria-pressed', String(saved));
+  button.setAttribute('aria-label', `${saved ? 'Remove from' : 'Save to'} shortlist: ${button.dataset.name}`);
+  button.title = saved ? 'On your shortlist. Click to remove.' : 'Save to shortlist';
+}
+
+function syncStars() {
+  for (const button of document.querySelectorAll('.star')) setStar(button, savedIds.has(Number(button.dataset.schoolId)));
+}
+
+async function refreshSavedIds() {
+  savedIds.clear();
+  if (session) {
+    try { for (const item of await api('/api/saved')) savedIds.add(item.schoolId); } catch {}
+  }
+  syncStars();
+}
+
 function resultCard(s, rank) {
-  const save = el('button', { class: 'primary', type: 'button' }, 'Save to shortlist');
-  save.addEventListener('click', async () => {
+  const star = el('button', { class: 'star', type: 'button', 'aria-pressed': 'false' }, starIcon());
+  star.dataset.schoolId = String(s.id);
+  star.dataset.name = s.name;
+  setStar(star, savedIds.has(s.id));
+  star.addEventListener('click', async () => {
     if (!session) return openAuth('login');
-    save.disabled = true;
+    star.disabled = true;
     try {
-      await api('/api/saved', { method: 'POST', body: { schoolId: s.id } });
-      save.textContent = 'Saved';
-    } catch (err) { save.textContent = err.message; save.disabled = false; }
+      if (savedIds.has(s.id)) {
+        await api(`/api/saved/${s.id}`, { method: 'DELETE' });
+        savedIds.delete(s.id);
+      } else {
+        await api('/api/saved', { method: 'POST', body: { schoolId: s.id } });
+        savedIds.add(s.id);
+      }
+      syncStars();
+    } catch (err) { $('status').textContent = err.message; }
+    finally { star.disabled = false; }
   });
   return el('li', { class: 'card' },
-    schoolHeading(s, rank),
+    el('div', { class: 'headrow' }, star, schoolHeading(s, rank)),
     el('div', { class: 'score', title: `Cost ${s.costScore ?? '?'}/100 · Reputation ${s.reputationScore ?? '?'}/100` }, el('b', {}, String(s.score)), el('small', {}, 'of 100')),
-    schoolStats(s),
-    el('div', { class: 'actions' }, save));
+    schoolStats(s));
 }
 
 /* ---------- Shortlist ---------- */
@@ -137,6 +184,8 @@ async function loadSaved() {
     const items = await api('/api/saved');
     $('saved-status').textContent = items.length ? '' : 'Nothing saved yet. Find a school you like and press "Save to shortlist."';
     $('saved-list').replaceChildren(...items.map(savedCard));
+    savedIds.clear();
+    for (const item of items) savedIds.add(item.schoolId);
     resetCompare(items.length);
   } catch (err) { $('saved-status').textContent = err.message; }
 }
@@ -156,6 +205,7 @@ function savedCard(item) {
       await api(`/api/saved/${item.schoolId}`, { method: 'DELETE' });
       card.remove();
       picked.delete(item.schoolId);
+      savedIds.delete(item.schoolId);
       savedCount -= 1;
       closeCompare(); // The table might include the school that just left.
       updateCompareBar();
@@ -204,7 +254,7 @@ function updateCompareBar() {
 
 // "best" is the lowest number for price and the highest for everything else.
 const COMPARE_ROWS = [
-  { label: 'Yearly price', get: (s) => s.price, show: money, best: 'low' },
+  { label: 'Yearly price', get: (s) => s.price, show: money, best: 'low', note: (s) => s.priceBasis },
   { label: 'Graduate', get: (s) => s.graduationRate, show: percent, best: 'high' },
   { label: 'Return for year 2', get: (s) => s.retentionRate, show: percent, best: 'high' },
   { label: 'Earnings after 10 yrs', get: (s) => s.medianEarnings, show: money, best: 'high' },
@@ -224,10 +274,12 @@ function compareTable(schools) {
     const real = values.filter((v) => v !== null);
     const top = real.length ? (row.best === 'low' ? Math.min(...real) : Math.max(...real)) : null;
     const allSame = real.length > 0 && real.every((v) => v === real[0]);
-    body.push(el('tr', {}, el('th', { scope: 'row' }, row.label), ...values.map((v) => {
+    body.push(el('tr', {}, el('th', { scope: 'row' }, row.label), ...values.map((v, i) => {
       if (v === null) return el('td', { class: 'empty' }, 'not reported');
       const isBest = v === top && !allSame && real.length > 1;
-      return isBest ? el('td', { class: 'best' }, row.show(v), el('small', {}, 'best')) : el('td', {}, row.show(v));
+      const note = row.note ? row.note(schools[i]) : null; // For the price row: "net price", "in-state tuition"...
+      const kids = [row.show(v), ...(note ? [el('small', { class: 'basis' }, ` ${note}`)] : []), ...(isBest ? [el('small', {}, 'best')] : [])];
+      return el('td', isBest ? { class: 'best' } : {}, ...kids);
     })));
   }
 
@@ -262,7 +314,7 @@ function showTab(name) {
   $('view-saved').hidden = !saved;
   $('tab-search').setAttribute('aria-selected', String(!saved));
   $('tab-saved').setAttribute('aria-selected', String(saved));
-  if (saved) loadSaved();
+  if (saved) loadSaved(); else syncStars(); // The stars may be out of date if I just removed something.
 }
 $('tab-search').addEventListener('click', () => showTab('search'));
 $('tab-saved').addEventListener('click', () => showTab('saved'));
@@ -273,7 +325,7 @@ function renderAccount() {
   const box = $('account');
   if (session) {
     const out = el('button', { type: 'button' }, 'Log out');
-    out.addEventListener('click', () => { saveSession(null); renderAccount(); showTab('search'); });
+    out.addEventListener('click', () => { saveSession(null); renderAccount(); refreshSavedIds(); showTab('search'); });
     box.replaceChildren(el('span', {}, session.email), out);
   } else {
     const login = el('button', { type: 'button' }, 'Log in');
@@ -309,6 +361,7 @@ $('auth-form').addEventListener('submit', async (e) => {
     e.target.reset();
     dialog.close();
     renderAccount();
+    refreshSavedIds();
     if (!$('view-saved').hidden) loadSaved();
   } catch (err) { $('auth-error').textContent = err.message; }
   finally { $('auth-submit').disabled = false; }
@@ -320,4 +373,5 @@ for (const abbr of STATES) form.state.append(el('option', { value: abbr }, abbr)
 form.addEventListener('input', scheduleSearch);
 form.addEventListener('submit', (e) => e.preventDefault());
 renderAccount();
+refreshSavedIds();
 scheduleSearch();

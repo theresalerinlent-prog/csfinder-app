@@ -15,6 +15,9 @@ I built it because I'm about to choose a school for my own bachelor's in compute
 - Filters by state, name, and maximum yearly price
 - Lets you create an account, save schools, and keep private notes on each one
 - Compares two or three saved schools side by side, with the best number in each row marked
+- Filters to 100% online schools and sorts by best match, cheapest, highest earnings, or highest graduation rate
+- Says which kind of price each card shows (net price, in-state tuition, or out-of-state tuition)
+- Saves schools with a star: hollow means not saved, filled means on your shortlist
 - Shows when the data was last loaded, and has an [About the data](public/about.html) page that explains where the numbers come from and what they can't tell you
 
 ## Built with
@@ -44,7 +47,7 @@ One honest limit: no free, trustworthy "reputation" ranking exists, so this scor
 |---|---|---|---|
 | POST | `/api/auth/register` | Create an account | No |
 | POST | `/api/auth/login` | Log in, get a token | No |
-| GET | `/api/schools` | Search and rank schools | No |
+| GET | `/api/schools` | Search and rank schools. Extra options: `onlineOnly=true`, `sort=cheapest`, `earnings`, or `graduation` | No |
 | GET | `/api/schools/compare?ids=1,2,3` | Two or three schools side by side | No |
 | GET | `/api/schools/:id` | One school's details | No |
 | GET | `/api/meta` | When the data was loaded, and how many schools | No |
@@ -53,7 +56,7 @@ One honest limit: no free, trustworthy "reputation" ranking exists, so this scor
 | DELETE | `/api/saved/:schoolId` | Remove a school | Yes |
 | GET | `/health` | Is the server alive? | No |
 
-Example: `/api/schools?online=true&state=FL&maxPrice=15000&costWeight=70&reputationWeight=30`
+Example: `/api/schools?online=true&state=FL&maxPrice=15000&costWeight=70&reputationWeight=30&sort=cheapest`
 
 ## Run it yourself
 
@@ -94,11 +97,13 @@ Run the tests with `pytest`. They use a throwaway in-memory database, so they're
 
 - Check ABET accreditation by hand for more schools. I've verified nine so far, and the page only shows an ABET line for those. The rest are unchecked, which isn't the same as not accredited.
 - Add program-level data (cost and earnings for CS specifically, not the whole school).
+- Let people say which state they live in, so the price shown fits them. Right now the card shows the lowest price a school reports and labels the kind.
+- An ABET filter. I left it out on purpose, because with only nine schools verified it would hide good schools I just haven't checked.
 - Move the login token from browser storage into a cookie.
 
 ## Data
 
-All school numbers come from the [College Scorecard](https://collegescorecard.ed.gov/data/) from the U.S. Department of Education. Some schools don't report every number, and those show as "not reported." The date of the last import is saved in `data/import-info.json`, and the import script updates it each time it runs.
+All school numbers come from the [College Scorecard](https://collegescorecard.ed.gov/data/) from the U.S. Department of Education. Some schools don't report every number, and those show as "not reported." The [About the data](public/about.html#quirks) page explains the odd-looking numbers I ran into, like 0% or 100% rates and schools that share earnings. The date of the last import is saved in `data/import-info.json`, and the import script updates it each time it runs.
 
 ## Why Flask
 

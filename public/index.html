@@ -37,6 +37,17 @@
         <label>Max yearly price
           <input name="maxPrice" type="number" min="0" step="500" placeholder="No limit">
         </label>
+        <label>Sort by
+          <select name="sort">
+            <option value="best">Best match (uses the slider)</option>
+            <option value="cheapest">Cheapest yearly price</option>
+            <option value="earnings">Highest earnings</option>
+            <option value="graduation">Highest graduation rate</option>
+          </select>
+        </label>
+        <label class="check">
+          <input name="onlineOnly" type="checkbox"> 100% online only
+        </label>
         <label class="slider grow">What matters more?
           <input name="priority" type="range" min="0" max="100" value="50" aria-describedby="priority-text">
           <span class="ends"><span>Lowest cost</span><span>Strongest reputation</span></span>
@@ -46,11 +57,12 @@
 
       <details class="how">
         <summary>How is the score worked out?</summary>
-        <p>Every school gets two scores from 0 to 100. <strong>Cost</strong> compares each school's yearly price to the others in your results, and cheaper wins. If a school lists a net price (what students actually pay after aid) I use that.</p>
+        <p>Every school gets two scores from 0 to 100. <strong>Cost</strong> compares each school's yearly price to the others in your results, and cheaper wins. I use the lowest price a school reports, and each card says which kind it is. Net price is what students actually pay after aid. In-state tuition is only for people who live in that state, so out-of-state students should check the school's own site.</p>
         <p><strong>Reputation</strong> is harder, because nobody publishes an honest ranking for free. So I blend the closest real signals: how many students graduate, how many come back for year two, what graduates earn ten years later, and whether the program is ABET accredited. It's a stand-in, not a verdict.</p>
         <p>Your slider decides how much each one counts. If a school doesn't report a number, it counts as zero for that part so it can't win by hiding its data. Always check a school's own website before you apply.</p>
       </details>
 
+      <p class="meta quirks-note">Some numbers look odd? <a href="about.html#quirks">Here's why Scorecard data can be strange.</a></p>
       <p id="status" role="status" aria-live="polite"></p>
       <ol id="results" class="cards"></ol>
     </section>
