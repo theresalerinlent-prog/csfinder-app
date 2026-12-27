@@ -27,7 +27,7 @@
 
     <h3>What each number means</h3>
     <ul>
-      <li><strong>Yearly price</strong> is the school's average net price when one is reported (what students pay after grants and aid). Otherwise it's tuition. It's a school-wide figure, so a specific online CS program may cost differently.</li>
+      <li><strong>Yearly price</strong> is the lowest of the prices a school reports, and the card says which kind it is. <em>Net price</em> is the average students pay after grants and aid. <em>In-state tuition</em> is only for people who live in that state. <em>Out-of-state tuition</em> is for everyone else. If you live outside a school's state, an "in-state tuition" price may be lower than what you'd pay, so check the school's own site. It's also a school-wide figure, so a specific online CS program may cost differently.</li>
       <li><strong>Graduate</strong> is the share of students who finish a bachelor's within six years.</li>
       <li><strong>Return for year 2</strong> is the share of first-year students who come back for a second year.</li>
       <li><strong>Earnings after 10 yrs</strong> is the median pay of students ten years after they started. It covers everyone at the school, not just computer science graduates.</li>
@@ -35,6 +35,15 @@
 
     <h3>"Not reported"</h3>
     <p>Some schools don't report every number. I show those as "not reported" and never as zero. In the ranking, a missing number counts as zero for that part, so a school can't climb the list by hiding its data. That can be unfair to a good school that simply reported less.</p>
+
+    <h3 id="quirks">Why some numbers look strange</h3>
+    <p>A few things in the Scorecard data can look wrong when they aren't. These are the ones I ran into.</p>
+    <ul>
+      <li><strong>Graduation and return rates of 0% or 100%.</strong> These rates are mostly based on a school's first-time, full-time students. At a school with mostly transfer or adult students, that group can be very small or unusual, so the rate can swing to an extreme. I'd treat those numbers as a reason to ask the school questions, not as a verdict.</li>
+      <li><strong>Two schools with the exact same earnings.</strong> The Scorecard rolls some data up to one record per institution. A school and its online branch can share a record, so they show the same earnings. That's the Scorecard's choice, not a copy mistake on this site.</li>
+      <li><strong>A school ranking high with "not reported" numbers.</strong> A missing number counts as zero for that part of the score. A low price can still carry a school up the list, so look at the "not reported" rows before you trust a high rank.</li>
+      <li><strong>Earnings cover every major.</strong> The earnings number is for everyone who attended, not only computer science students.</li>
+    </ul>
 
     <h3>How the score works</h3>
     <p>Each school gets a cost score and a reputation score. Cost compares its price to the other schools in your results, and cheaper is better. Reputation blends graduation rate, return rate, earnings, and ABET accreditation. Your slider decides how much each one counts. "Reputation" isn't something anyone measures directly, so this is a stand-in built from outcomes. It's a place to start, not a verdict.</p>

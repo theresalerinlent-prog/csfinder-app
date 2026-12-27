@@ -4,7 +4,7 @@ import math
 from flask import Blueprint, jsonify, request
 
 from ..models import School
-from ..score import price_of, rank_schools
+from ..score import price_info, price_of, rank_schools
 
 bp = Blueprint("schools", __name__)
 
@@ -20,12 +20,28 @@ def _num(value, fallback):
     return n if math.isfinite(n) else fallback
 
 
-# Example: /api/schools?online=true&state=FL&maxPrice=15000&costWeight=70&reputationWeight=30
+# The ways to sort besides "best match". Each is the field to sort by, and whether the biggest comes first.
+SORTS = {"cheapest": ("price", False), "earnings": ("medianEarnings", True), "graduation": ("graduationRate", True)}
+
+
+def _sort_results(ranked, sort):
+    if sort not in SORTS:
+        return ranked  # "Best match" keeps the order the slider produced.
+    field, biggest_first = SORTS[sort]
+    has_number = [s for s in ranked if isinstance(s.get(field), (int, float))]
+    missing = [s for s in ranked if not isinstance(s.get(field), (int, float))]
+    # Schools with no number for this field go to the bottom instead of the top.
+    return sorted(has_number, key=lambda s: s[field], reverse=biggest_first) + missing
+
+
+# Example: /api/schools?online=true&state=FL&maxPrice=15000&costWeight=70&reputationWeight=30&sort=cheapest
 @bp.get("/")
 def search():
     query = School.query
     if request.args.get("online") == "true":
         query = query.filter(School.offers_online_cs.is_(True))
+    if request.args.get("onlineOnly") == "true":
+        query = query.filter(School.online_only.is_(True))
     state = request.args.get("state", "")
     if len(state) == 2 and state.isalpha() and state.isascii():
         query = query.filter(School.state == state.upper())
@@ -47,6 +63,7 @@ def search():
 
     if max_price is not None:
         ranked = [s for s in ranked if price_of(s) is not None and price_of(s) <= max_price]
+    ranked = _sort_results(ranked, request.args.get("sort"))
     return jsonify(ranked[:limit])
 
 
@@ -71,7 +88,7 @@ def compare():
     result = []
     for school_id in ids:
         data = found[school_id].to_dict()
-        data["price"] = price_of(data)
+        data["price"], data["priceBasis"] = price_info(data)
         result.append(data)
     return jsonify(result)
 

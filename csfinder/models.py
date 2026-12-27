@@ -8,6 +8,7 @@ from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, St
 from sqlalchemy.orm import relationship
 
 from .extensions import db
+from .score import price_info
 
 
 def _now():
@@ -102,5 +103,7 @@ class SavedSchool(db.Model):
             "createdAt": self.created_at.isoformat() + "Z",
         }
         if with_school:
-            data["school"] = self.school.to_dict()
+            school = self.school.to_dict()
+            school["price"], school["priceBasis"] = price_info(school)
+            data["school"] = school
         return data

@@ -13,11 +13,20 @@ def _round(x):
     return int(math.floor(x + 0.5))
 
 
+# The three prices a school can report, and the plain-English name for each.
+PRICE_KINDS = [("avgNetPrice", "net price"), ("tuitionInState", "in-state tuition"), ("tuitionOutState", "out-of-state tuition")]
+
+
+def price_info(school):
+    """The cheapest price we know about, and which kind of price it is. Online schools often charge everyone the same."""
+    found = [(school.get(key), label) for key, label in PRICE_KINDS if _is_number(school.get(key))]
+    if not found:
+        return None, None
+    return min(found, key=lambda pair: pair[0])  # On a tie, the first one in the list wins.
+
+
 def price_of(school):
-    """The cheapest price we know about. Online schools often charge everyone the same."""
-    prices = [school.get(k) for k in ("avgNetPrice", "tuitionInState", "tuitionOutState")]
-    prices = [p for p in prices if _is_number(p)]
-    return min(prices) if prices else None
+    return price_info(school)[0]
 
 
 def _reputation(school, max_earnings):
@@ -60,7 +69,7 @@ def rank_schools(schools, weights=None):
 
     ranked = []
     for school in schools:
-        price = price_of(school)
+        price, price_basis = price_info(school)
         # If every school costs the same, nobody gets an edge on price.
         if price is None:
             cost_score = None
@@ -76,6 +85,7 @@ def rank_schools(schools, weights=None):
             {
                 **school,
                 "price": price,
+                "priceBasis": price_basis,
                 "costScore": None if cost_score is None else _round(cost_score * 100),
                 "reputationScore": None if rep_score is None else _round(rep_score * 100),
                 "score": _round(score),
